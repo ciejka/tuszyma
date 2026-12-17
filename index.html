@@ -1,0 +1,67 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tuszyma • 1849 i współczesność</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#142e2c;color:#fcf7e9;font:15px system-ui;overflow:hidden}canvas{width:100vw;height:100dvh;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}section,footer,nav{position:fixed;background:#112c2bf5;box-shadow:0 4px 24px #0003;border-radius:14px}section{left:16px;top:16px;width:min(330px,calc(100vw - 100px));padding:17px}h1{font:30px Georgia;margin:0 0 6px}small,footer{font-size:12px;color:#d4e5dc}input{accent-color:#ffc66f;cursor:pointer}input[type=range]{width:100%;margin:12px 0}div{display:flex;align-items:center;justify-content:space-between;gap:6px}button{border:none;background:#284744;color:white;border-radius:8px;padding:9px;cursor:pointer;font:inherit}button:hover,button:focus{background:#436861}output{color:#ffd28a;font-weight:bold}nav{right:16px;top:16px;padding:6px;display:grid;gap:5px}nav button{font-size:23px;width:42px}footer{left:14px;bottom:12px;padding:9px 13px;max-width:95vw}a{color:inherit}details{margin-top:12px;font-size:13px}summary{cursor:pointer}details label{display:block;margin:10px 0}p{margin:8px 0}#status{position:fixed;top:50%;left:40%;background:#122c2a;padding:14px} @media(max-width:600px){section{padding:10px}h1{font-size:21px}button{font-size:12px}footer{font-size:10px}}
+section{max-height:70dvh;overflow:auto}#status{left:50%;transform:translateX(-50%);border-radius:8px} @media(max-width:600px){section{left:6px;top:6px;width:calc(100vw - 76px)}nav{right:6px;top:6px}footer{left:6px;bottom:5px}h1{font-size:19px}section small{display:none}} </style>
+<canvas id="map"></canvas><section><h1>Tuszyma · 1849</h1><small>Mapa katastralna na ortofotomapie</small>
+<p></p><div><label for="alpha">Widoczność mapy z 1849 r.</label><output id="percent">50%</output></div>
+<input type="range" min="0" max="100" value="50" id="alpha">
+<div><button data-a="0">Ortofotomapa</button><button data-a="50">Porównaj</button><button data-a="100">1849</button></div>
+<details><summary>Dopasowanie lokalne</summary><label><input id="edit" type="checkbox"> Przesuwaj tylko stary arkusz</label>Obrót <output id="ang"></output><input aria-label="Obrót" id="rot" type="range" min="-5" max="5" step=".05" value="0">Skala <output id="size"></output><input aria-label="Skala" id="scale" type="range" min="90" max="110" step=".1" value="100"><button id="reset">Przywróć dopasowanie</button><p>Mapa Tuszymy i Dąbia z 1849 r. pokazuje dawny podział gruntów. Ubytki skanów i późniejsze zmiany terenu utrudniają porównanie granic. Link zachowuje korekty.</p></details></section>
+<nav><button id="plus" title="Przybliż">+</button><button id="minus" title="Oddal">−</button><button id="home" title="Cała mapa">⌂</button><button id="fs" title="Pełny ekran">⛶</button><button id="link" title="Kopiuj link do widoku">↗</button></nav>
+<footer>Powiększaj dwoma palcami lub kółkiem · ↗ kopiuje link · Dopasowanie orientacyjne<br>Ortofotomapa © <a href="https://www.geoportal.gov.pl/pl/dane/ortofotomapa-orto/" target="_blank" rel="noopener">GUGiK</a> · Archiwum Państwowe w Przemyślu · 56/126/0/-/1712M · Arkusze I–X, 1849 · Montaż i korekta barw · Opracowanie 17.12.2026</footer><span id="status">Wczytywanie map…</span>
+<script>
+const $=id=>document.getElementById(id),c=$('map'),ctx=c.getContext('2d'),a=$('alpha'),r=$('rot'),s=$('scale'),old=new Image(),now=new Image()
+let z,X,Y,dx=0,dy=0,ready=true,drag=null,queued=false
+function fit(){z=Math.min(innerWidth/1050,innerHeight/1070);X=innerWidth/2-z*365;Y=innerHeight/2-z*635;paint()}
+function paint(){if(!queued){queued=true;requestAnimationFrame(draw)}}
+function draw(){queued=false;if(!ready)return
+let d=c.width/innerWidth
+ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#192e2a';ctx.fillRect(0,0,innerWidth,innerHeight);ctx.translate(X,Y);ctx.scale(z,z);tiles("a",4096,4096,-150,100,1100,4)
+ctx.save();ctx.translate(368+dx,640+dy);ctx.rotate(+r.value*Math.PI/180);ctx.scale(s.value/100,s.value/100);ctx.translate(-368,-640)
+ctx.transform(.883,-.021,.021,.863,-84,193)
+ctx.beginPath();ctx.moveTo(1000/3,0);ctx.lineTo(1000,0);ctx.lineTo(1000,9920/9.3);ctx.lineTo(0,9920/9.3);ctx.lineTo(0,4960/9.3);ctx.lineTo(1000/3,4960/9.3);ctx.closePath()
+ctx.moveTo(666.66,533.33);for(let [x,y] of [[522,533],[523,502],[518,462],[545,438],[590,404],[620,401],[651,303],[666.66,301]])ctx.lineTo(x,y);ctx.closePath();ctx.clip('evenodd')
+ctx.globalAlpha=a.value/100;if(+a.value)tiles("b",9300,9920,0,0,1000,8);ctx.restore()
+$('percent').value=a.value+'%';$('ang').value=r.value+'°';$('size').value=s.value+'%'}
+function zoom(k,x=innerWidth/2,y=innerHeight/2){let n=Math.min(75,Math.max(.15,z*k));X=x-(x-X)*n/z;Y=y-(y-Y)*n/z;z=n;paint()}
+function resize(){let d=Math.min(2,devicePixelRatio);c.width=innerWidth*d;c.height=innerHeight*d;fit()}
+onresize=resize;resize();c.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)}
+$('plus').onclick=()=>zoom(1.5);$('minus').onclick=()=>zoom(1/1.5);$('home').onclick=fit
+$('reset').onclick=()=>{dx=dy=0;r.value=0;s.value=100;$('edit').checked=false;paint()}
+for(let el of [a,r,s])el.oninput=paint
+for(let b of document.querySelectorAll('[data-a]'))b.onclick=()=>{a.value=b.dataset.a;paint()}
+const cache=new Map(),points=new Map()
+function tiles(id,w,h,x,y,width,max){
+ const m=ctx.getTransform(), inv=m.inverse(),k=width/w
+ const pts=[[0,0],[c.width,0],[0,c.height],[c.width,c.height]].map(([x,y])=>inv.transformPoint({x,y}))
+ const L=(Math.min(...pts.map(p=>p.x))-x)/k,R=(Math.max(...pts.map(p=>p.x))-x)/k,T=(Math.min(...pts.map(p=>p.y))-y)/k,B=(Math.max(...pts.map(p=>p.y))-y)/k
+ let f=1;while(f<max&&Math.hypot(m.a,m.b)*k*f<.65)f*=2
+ function get(key){
+ let im=cache.get(key)
+ if(!im){im=new Image();im.onload=paint;im.onerror=()=>note('Błąd pobierania fragmentu mapy');im.src=''+key+'.jpg'}
+ cache.delete(key);cache.set(key,im);if(cache.size>42)cache.delete(cache.keys().next().value);return im}
+ let base=get(id+'-'+max+'-0-0')
+ for(let u=Math.max(0,Math.floor(L/f/1536)*1536);u*f<Math.min(R,w);u+=1536)
+ for(let v=Math.max(0,Math.floor(T/f/1536)*1536);v*f<Math.min(B,h);v+=1536){
+ let im=get([id,f,u,v].join('-')),ww=Math.min(1536*f,w-u*f),hh=Math.min(1536*f,h-v*f)
+ let dest=[x+u*f*k,y+v*f*k,ww*k,hh*k]
+ if(im.naturalWidth)ctx.drawImage(im,...dest)
+ else if(base.naturalWidth)ctx.drawImage(base,u*f/max,v*f/max,ww/max,hh/max,...dest)
+ }}
+const pair=()=>{let [p,q]=points.values();return [(p.x+q.x)/2,(p.y+q.y)/2,Math.max(1,Math.hypot(p.x-q.x,p.y-q.y))]}
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);points.set(e.pointerId,e)}
+c.onpointermove=e=>{let p=points.get(e.pointerId);if(!p)return
+ let before=points.size===2?pair():null;points.set(e.pointerId,e)
+ if(before){let [x,y,d]=pair();zoom(d/before[2],before[0],before[1]);X+=x-before[0];Y+=y-before[1]}
+ else if(points.size===1){let u=e.x-p.x,v=e.y-p.y;if($('edit').checked&&document.querySelector('details').open){dx+=u/z;dy+=v/z}else{X+=u;Y+=v}}paint()}
+c.onpointerup=c.onpointercancel=c.onlostpointercapture=e=>points.delete(e.pointerId)
+let timer
+function note(t){$('status').hidden=false;$('status').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('status').hidden=true,2400)}
+$('status').hidden=true
+$('fs').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{note('Pełny ekran niedostępny w tej przeglądarce')}}
+$('link').onclick=async()=>{let url=location.href.split('#')[0]+'#'+[(innerWidth/2-X)/z,(innerHeight/2-Y)/z,z,a.value,dx,dy,r.value,s.value].map(n=>(+n).toFixed(4)).join(',')
+try{await navigator.clipboard.writeText(url);note('Skopiowano link do widoku')}catch{prompt('Skopiuj link',url)}}
+let v=location.hash.slice(1).split(',').map(Number)
+if(v.length===8&&v.every(Number.isFinite)&&v[2]>=.15&&v[2]<=75&&v.every(n=>Math.abs(n)<10000)){z=v[2];X=innerWidth/2-v[0]*z;Y=innerHeight/2-v[1]*z;a.value=v[3];dx=v[4];dy=v[5];r.value=v[6];s.value=v[7]}
+let W=innerWidth,H=innerHeight;onresize=()=>{X+=(innerWidth-W)/2;Y+=(innerHeight-H)/2;W=innerWidth;H=innerHeight;c.width=W*Math.min(2,devicePixelRatio);c.height=H*Math.min(2,devicePixelRatio);paint()}
+</script></html>
