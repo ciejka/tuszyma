@@ -18,7 +18,7 @@ function draw(){queued=false;if(!ready)return
 let d=c.width/innerWidth
 ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#192e2a';ctx.fillRect(0,0,innerWidth,innerHeight);ctx.translate(X,Y);ctx.scale(z,z);tiles("a",4096,4096,-150,100,1100,4)
 ctx.save();ctx.translate(368+dx,640+dy);ctx.rotate(+r.value*Math.PI/180);ctx.scale(s.value/100,s.value/100);ctx.translate(-368,-640)
-ctx.transform(.883,-.021,.021,.863,-84,193)
+ctx.transform(.883,-.021,.021,.863,-85.6,199.1)
 ctx.beginPath();ctx.moveTo(1000/3,0);ctx.lineTo(1000,0);ctx.lineTo(1000,9920/9.3);ctx.lineTo(0,9920/9.3);ctx.lineTo(0,4960/9.3);ctx.lineTo(1000/3,4960/9.3);ctx.closePath()
 ctx.moveTo(666.66,533.33);for(let [x,y] of [[522,533],[523,502],[518,462],[545,438],[590,404],[620,401],[651,303],[666.66,301]])ctx.lineTo(x,y);ctx.closePath();ctx.clip('evenodd')
 ctx.globalAlpha=a.value/100;if(+a.value)tiles("b",9300,9920,0,0,1000,8);ctx.restore()
